@@ -1,0 +1,14 @@
+1. Instead of sliders, have text boxes that can be dragged/dropped
+
+2. Be able to highlight text inside of the text box and then apply options to the selected text like Bold, Color, Italic, text size, etc. all the options that Microsoft Word or Powerpoint has.
+
+3. I want to change colors with a drop-down menu just like in Microsoft Word, not by entering a code or using that type of interface.
+
+4. More options for colors for Minimal, Bold, Gradient, and Dark.
+
+5. More selectable Templates, some creative or artistic ones.
+
+6. The available fonts right now are all very similar, we need a more diverse set of fonts. Some creative ones.
+
+7. If we can directly edit, resize, and reposition text in the main "canvas" area, we don't need the right pane anymore but we do need to keep the "Apply to all slides" option. Maybe move that button to the left or something? Wherever you think is best to put it.
+

@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ollama list:*)",
+      "Bash(mkdir:*)",
+      "Bash(npm install:*)",
+      "Bash(pip install:*)",
+      "Bash(\"/c/Users/porte/AppData/Local/Programs/Python/Python311/python.exe\" -m pip install -r \"H:/programz/Social Media Carousels/backend/requirements.txt\")",
+      "Bash(\"/c/Users/porte/AppData/Local/Programs/Python/Python311/python.exe\" -m playwright install chromium)",
+      "Bash(npx tsc:*)",
+      "Bash(\"/c/Users/porte/AppData/Local/Programs/Python/Python311/python.exe\" -c \"from main import app; print\\('Backend imports OK'\\)\")",
+      "Bash(npx vite:*)",
+      "Bash(curl -s http://localhost:8000/api/models)",
+      "Bash(curl:*)",
+      "Bash(\"/c/Users/porte/AppData/Local/Programs/Python/Python311/python.exe\" -c \"from renderer import render_slide_html; print\\('OK'\\)\")",
+      "Bash(/c/Users/porte/AppData/Local/Programs/Python/Python311/python.exe -c ':*)",
+      "Bash(taskkill //F //PID 43000)",
+      "Bash(taskkill //F //PID 9644)",
+      "Bash(\"/c/Users/porte/AppData/Local/Programs/Python/Python311/python.exe\" -m uvicorn main:app --host 0.0.0.0 --port 8000 --reload)",
+      "Bash(taskkill //F //PID 32888)",
+      "Bash(taskkill //F //PID 29384)",
+      "Bash(npm run:*)"
+    ]
+  }
+}

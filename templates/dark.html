@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Crimson+Text:wght@400;600;700&family=DM+Sans:wght@400;500;600;700;900&family=Inter:wght@400;500;600;700;900&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;900&family=Playfair+Display:wght@400;600;700;900&family=Poppins:wght@400;500;600;700;900&family=Sora:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    width: {{ width }}px;
+    height: {{ height }}px;
+    font-family: '{{ theme.font }}', 'Inter', sans-serif;
+    background: {{ theme.bg_color }};
+    color: {{ theme.text_color }};
+    position: relative;
+    overflow: hidden;
+  }
+
+  .glow {
+    position: absolute;
+    width: 500px;
+    height: 500px;
+    border-radius: 50%;
+    background: {{ theme.accent_color }};
+    opacity: 0.07;
+    filter: blur(80px);
+    top: -150px;
+    right: -150px;
+  }
+
+  .slide-number {
+    position: absolute;
+    top: 40px;
+    right: 50px;
+    font-size: 18px;
+    font-weight: 700;
+    color: {{ theme.accent_color }};
+    opacity: 0.6;
+  }
+
+  .accent-dot {
+    position: absolute;
+    {% if heading_layout.align == 'center' %}
+    left: 50%; transform: translateX(-50%);
+    {% elif heading_layout.align == 'right' %}
+    right: {{ heading_layout.x }}%;
+    {% else %}
+    left: {{ heading_layout.x }}%;
+    {% endif %}
+    top: calc({{ heading_layout.y }}% - 35px);
+    width: 12px;
+    height: 12px;
+    background: {{ theme.accent_color }};
+    border-radius: 50%;
+  }
+
+  .heading {
+    position: absolute;
+    {% if heading_layout.align == 'right' %}
+    right: {{ heading_layout.x }}%;
+    {% else %}
+    left: {{ heading_layout.x }}%;
+    {% endif %}
+    top: {{ heading_layout.y }}%;
+    font-size: {{ heading_layout.size }}px;
+    font-weight: {{ '900' if heading_layout.bold else '400' }};
+    font-style: {{ 'italic' if heading_layout.italic else 'normal' }};
+    text-align: {{ heading_layout.align }};
+    opacity: {{ heading_layout.opacity / 100 }};
+    line-height: 1.15;
+    letter-spacing: -0.5px;
+    max-width: {{ 100 - heading_layout.x - 5 }}%;
+    background: linear-gradient(135deg, {{ theme.text_color }}, {{ theme.accent_color }});
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .body {
+    position: absolute;
+    {% if body_layout.align == 'right' %}
+    right: {{ body_layout.x }}%;
+    {% else %}
+    left: {{ body_layout.x }}%;
+    {% endif %}
+    top: {{ body_layout.y }}%;
+    font-size: {{ body_layout.size }}px;
+    font-weight: {{ '700' if body_layout.bold else '400' }};
+    font-style: {{ 'italic' if body_layout.italic else 'normal' }};
+    text-align: {{ body_layout.align }};
+    opacity: {{ body_layout.opacity / 100 }};
+    line-height: 1.6;
+    color: {{ theme.text_color }};
+    max-width: {{ 100 - body_layout.x - 5 }}%;
+    white-space: pre-line;
+  }
+
+  .footer {
+    position: absolute;
+    {% if footer_layout.align == 'right' %}
+    right: {{ footer_layout.x }}%;
+    {% else %}
+    left: {{ footer_layout.x }}%;
+    {% endif %}
+    top: {{ footer_layout.y }}%;
+    font-size: {{ footer_layout.size }}px;
+    font-weight: {{ '600' if footer_layout.bold else '400' }};
+    font-style: {{ 'italic' if footer_layout.italic else 'normal' }};
+    text-align: {{ footer_layout.align }};
+    opacity: {{ footer_layout.opacity / 100 }};
+    color: {{ theme.accent_color }};
+    max-width: {{ 100 - footer_layout.x - 5 }}%;
+  }
+</style>
+</head>
+<body>
+  <div class="glow"></div>
+  <div class="slide-number">{{ slide_index + 1 }} / {{ total_slides }}</div>
+  <div class="accent-dot"></div>
+  <div class="heading">{{ slide.heading }}</div>
+  {% if slide.body %}
+  <div class="body">{{ slide.body }}</div>
+  {% endif %}
+  {% if slide.footer %}
+  <div class="footer">{{ slide.footer }}</div>
+  {% endif %}
+</body>
+</html>
