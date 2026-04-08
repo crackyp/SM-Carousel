@@ -16,9 +16,9 @@ DIMENSIONS = {
     "twitter": {"width": 1200, "height": 675},
 }
 
-DEFAULT_HEADING_LAYOUT = {"x": 7, "y": 35, "size": 42, "align": "left", "bold": True, "italic": False, "opacity": 100}
-DEFAULT_BODY_LAYOUT = {"x": 7, "y": 55, "size": 20, "align": "left", "bold": False, "italic": False, "opacity": 75}
-DEFAULT_FOOTER_LAYOUT = {"x": 7, "y": 90, "size": 14, "align": "left", "bold": True, "italic": False, "opacity": 70}
+DEFAULT_HEADING_LAYOUT = {"x": 7, "y": 35, "width": 86, "size": 42, "align": "left", "bold": True, "italic": False, "opacity": 100}
+DEFAULT_BODY_LAYOUT = {"x": 7, "y": 55, "width": 86, "size": 20, "align": "left", "bold": False, "italic": False, "opacity": 75}
+DEFAULT_FOOTER_LAYOUT = {"x": 7, "y": 90, "width": 86, "size": 14, "align": "left", "bold": True, "italic": False, "opacity": 70}
 
 
 def render_slide_html(
@@ -28,6 +28,7 @@ def render_slide_html(
     platform: str,
     slide_index: int,
     total_slides: int,
+    show_slide_numbers: bool = True,
 ) -> str:
     """Render a single slide to HTML string."""
     template = env.get_template(f"{template_name}.html")
@@ -47,6 +48,7 @@ def render_slide_html(
         heading_layout=heading_layout,
         body_layout=body_layout,
         footer_layout=footer_layout,
+        show_slide_numbers=show_slide_numbers,
     )
 
 
@@ -79,6 +81,7 @@ async def render_slides_to_png(
     template_name: str = "minimal",
     theme: dict | None = None,
     platform: str = "instagram",
+    show_slide_numbers: bool = True,
 ) -> list[bytes]:
     """Render all slides to PNG images using Playwright."""
     if theme is None:
@@ -94,7 +97,7 @@ async def render_slides_to_png(
 
     html_pages = []
     for i, slide in enumerate(slides):
-        html = render_slide_html(slide, template_name, theme, platform, i, total)
+        html = render_slide_html(slide, template_name, theme, platform, i, total, show_slide_numbers)
         html_pages.append(html)
 
     # Run sync Playwright in a thread to avoid event loop conflicts with uvicorn
@@ -109,9 +112,10 @@ async def render_slides_to_zip(
     template_name: str = "minimal",
     theme: dict | None = None,
     platform: str = "instagram",
+    show_slide_numbers: bool = True,
 ) -> bytes:
     """Render all slides and return a ZIP file as bytes."""
-    images = await render_slides_to_png(slides, template_name, theme, platform)
+    images = await render_slides_to_png(slides, template_name, theme, platform, show_slide_numbers)
 
     zip_buffer = io.BytesIO()
     with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zf:

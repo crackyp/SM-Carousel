@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Crimson+Text:wght@400;600;700&family=DM+Sans:wght@400;500;600;700;900&family=Inter:wght@400;500;600;700;900&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;900&family=Playfair+Display:wght@400;600;700;900&family=Poppins:wght@400;500;600;700;900&family=Sora:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Bebas+Neue&family=Caveat:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;600;700&family=Dancing+Script:wght@400;600;700&family=DM+Sans:wght@400;500;600;700;900&family=Inter:wght@400;500;600;700;900&family=JetBrains+Mono:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;900&family=Nunito:wght@400;500;600;700;900&family=Pacifico&family=Playfair+Display:wght@400;600;700;900&family=Quicksand:wght@400;500;600;700&family=Righteous&family=Roboto+Slab:wght@400;500;600;700&display=swap');
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -70,11 +70,12 @@
     opacity: {{ heading_layout.opacity / 100 }};
     line-height: 1.15;
     letter-spacing: -0.5px;
-    max-width: {{ 100 - heading_layout.x - 5 }}%;
+    width: {{ heading_layout.width }}%;
     background: linear-gradient(135deg, {{ theme.text_color }}, {{ theme.accent_color }});
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
+    {% if heading_layout.font %}font-family: '{{ heading_layout.font }}', sans-serif;{% endif %}
   }
 
   .body {
@@ -92,8 +93,9 @@
     opacity: {{ body_layout.opacity / 100 }};
     line-height: 1.6;
     color: {{ theme.text_color }};
-    max-width: {{ 100 - body_layout.x - 5 }}%;
+    width: {{ body_layout.width }}%;
     white-space: pre-line;
+    {% if body_layout.font %}font-family: '{{ body_layout.font }}', sans-serif;{% endif %}
   }
 
   .footer {
@@ -110,13 +112,14 @@
     text-align: {{ footer_layout.align }};
     opacity: {{ footer_layout.opacity / 100 }};
     color: {{ theme.accent_color }};
-    max-width: {{ 100 - footer_layout.x - 5 }}%;
+    width: {{ footer_layout.width }}%;
+    {% if footer_layout.font %}font-family: '{{ footer_layout.font }}', sans-serif;{% endif %}
   }
 </style>
 </head>
 <body>
   <div class="glow"></div>
-  <div class="slide-number">{{ slide_index + 1 }} / {{ total_slides }}</div>
+  {% if show_slide_numbers %}<div class="slide-number">{{ slide_index + 1 }} / {{ total_slides }}</div>{% endif %}
   <div class="accent-dot"></div>
   <div class="heading">{{ slide.heading }}</div>
   {% if slide.body %}

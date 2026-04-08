@@ -33,6 +33,7 @@ export async function renderSlides(params: {
   template: Template;
   platform: Platform;
   theme: Theme;
+  showSlideNumbers?: boolean;
 }): Promise<string[]> {
   const res = await fetch(`${BASE}/render`, {
     method: "POST",
@@ -49,6 +50,7 @@ export async function exportZip(params: {
   template: Template;
   platform: Platform;
   theme: Theme;
+  showSlideNumbers?: boolean;
 }): Promise<Blob> {
   const res = await fetch(`${BASE}/export/zip`, {
     method: "POST",

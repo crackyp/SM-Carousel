@@ -36,6 +36,7 @@ class RenderRequest(BaseModel):
     template: str = "minimal"
     platform: str = "instagram"
     theme: dict | None = None
+    showSlideNumbers: bool = True
 
 
 class SlidePreviewRequest(BaseModel):
@@ -45,6 +46,7 @@ class SlidePreviewRequest(BaseModel):
     theme: dict | None = None
     slide_index: int = 0
     total_slides: int = 1
+    showSlideNumbers: bool = True
 
 
 # ── Endpoints ───────────────────────────────────────────────────
@@ -86,6 +88,7 @@ async def api_render(req: RenderRequest):
             template_name=req.template,
             theme=req.theme,
             platform=req.platform,
+            show_slide_numbers=req.showSlideNumbers,
         )
         return {
             "images": [base64.b64encode(img).decode() for img in images],
@@ -106,6 +109,7 @@ async def api_export_zip(req: RenderRequest):
             template_name=req.template,
             theme=req.theme,
             platform=req.platform,
+            show_slide_numbers=req.showSlideNumbers,
         )
         return Response(
             content=zip_bytes,
@@ -134,6 +138,7 @@ async def api_preview_html(req: SlidePreviewRequest):
         platform=req.platform,
         slide_index=req.slide_index,
         total_slides=req.total_slides,
+        show_slide_numbers=req.showSlideNumbers,
     )
     return Response(content=html, media_type="text/html")
 

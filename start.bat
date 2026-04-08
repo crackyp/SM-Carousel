@@ -13,6 +13,10 @@ timeout /t 3 /nobreak >nul
 echo [2/2] Starting frontend (Vite on port 5173)...
 start "Frontend" cmd /k "cd /d H:\programz\Social Media Carousels\frontend && npm run dev"
 
+:: Wait for frontend to be ready then open browser
+timeout /t 3 /nobreak >nul
+start "" http://localhost:5173
+
 echo.
 echo Both servers starting!
 echo   Backend:  http://localhost:8000

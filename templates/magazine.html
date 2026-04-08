@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Bebas+Neue&family=Caveat:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;600;700&family=Dancing+Script:wght@400;600;700&family=DM+Sans:wght@400;500;600;700;900&family=Inter:wght@400;500;600;700;900&family=JetBrains+Mono:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;900&family=Nunito:wght@400;500;600;700;900&family=Pacifico&family=Playfair+Display:wght@400;600;700;900&family=Quicksand:wght@400;500;600;700&family=Righteous&family=Roboto+Slab:wght@400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    width: {{ width }}px;
+    height: {{ height }}px;
+    font-family: '{{ theme.font }}', 'Inter', sans-serif;
+    background: {{ theme.bg_color }};
+    color: {{ theme.text_color }};
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Top and bottom editorial bars */
+  .bar-top {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 6px;
+    background: {{ theme.accent_color }};
+  }
+  .bar-bottom {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 6px;
+    background: {{ theme.accent_color }};
+  }
+
+  /* Vertical accent stripe */
+  .stripe {
+    position: absolute;
+    left: 5.5%;
+    top: 60px;
+    bottom: 60px;
+    width: 4px;
+    background: {{ theme.accent_color }};
+    opacity: 0.3;
+  }
+
+  /* Large decorative quote */
+  .deco-quote {
+    position: absolute;
+    top: -30px;
+    right: 40px;
+    font-size: 220px;
+    font-weight: 900;
+    color: {{ theme.accent_color }};
+    opacity: 0.06;
+    line-height: 1;
+    font-family: Georgia, 'Times New Roman', serif;
+    user-select: none;
+    pointer-events: none;
+  }
+
+  .slide-number {
+    position: absolute;
+    bottom: 30px;
+    right: 50px;
+    font-size: 14px;
+    font-weight: 600;
+    color: {{ theme.accent_color }};
+    opacity: 0.5;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .heading {
+    position: absolute;
+    {% if heading_layout.align == 'right' %}
+    right: {{ heading_layout.x }}%;
+    {% else %}
+    left: {{ heading_layout.x }}%;
+    {% endif %}
+    top: {{ heading_layout.y }}%;
+    font-size: {{ heading_layout.size }}px;
+    font-weight: {{ '900' if heading_layout.bold else '400' }};
+    font-style: {{ 'italic' if heading_layout.italic else 'normal' }};
+    text-align: {{ heading_layout.align }};
+    opacity: {{ heading_layout.opacity / 100 }};
+    line-height: 1.1;
+    letter-spacing: -1px;
+    width: {{ heading_layout.width }}%;
+    text-transform: uppercase;
+    {% if heading_layout.font %}font-family: '{{ heading_layout.font }}', sans-serif;{% endif %}
+  }
+
+  .body {
+    position: absolute;
+    {% if body_layout.align == 'right' %}
+    right: {{ body_layout.x }}%;
+    {% else %}
+    left: {{ body_layout.x }}%;
+    {% endif %}
+    top: {{ body_layout.y }}%;
+    font-size: {{ body_layout.size }}px;
+    font-weight: {{ '700' if body_layout.bold else '400' }};
+    font-style: {{ 'italic' if body_layout.italic else 'normal' }};
+    text-align: {{ body_layout.align }};
+    opacity: {{ body_layout.opacity / 100 }};
+    line-height: 1.7;
+    width: {{ body_layout.width }}%;
+    white-space: pre-line;
+    border-left: 3px solid {{ theme.accent_color }};
+    padding-left: 20px;
+    {% if body_layout.font %}font-family: '{{ body_layout.font }}', sans-serif;{% endif %}
+  }
+
+  .footer {
+    position: absolute;
+    {% if footer_layout.align == 'right' %}
+    right: {{ footer_layout.x }}%;
+    {% else %}
+    left: {{ footer_layout.x }}%;
+    {% endif %}
+    top: {{ footer_layout.y }}%;
+    font-size: {{ footer_layout.size }}px;
+    font-weight: {{ '600' if footer_layout.bold else '400' }};
+    font-style: {{ 'italic' if footer_layout.italic else 'normal' }};
+    text-align: {{ footer_layout.align }};
+    opacity: {{ footer_layout.opacity / 100 }};
+    color: {{ theme.accent_color }};
+    width: {{ footer_layout.width }}%;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    {% if footer_layout.font %}font-family: '{{ footer_layout.font }}', sans-serif;{% endif %}
+  }
+</style>
+</head>
+<body>
+  <div class="bar-top"></div>
+  <div class="bar-bottom"></div>
+  <div class="stripe"></div>
+  <div class="deco-quote">&ldquo;</div>
+  {% if show_slide_numbers %}<div class="slide-number">{{ slide_index + 1 }} &mdash; {{ total_slides }}</div>{% endif %}
+  <div class="heading">{{ slide.heading }}</div>
+  {% if slide.body %}
+  <div class="body">{{ slide.body }}</div>
+  {% endif %}
+  {% if slide.footer %}
+  <div class="footer">{{ slide.footer }}</div>
+  {% endif %}
+</body>
+</html>

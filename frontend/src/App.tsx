@@ -1,11 +1,16 @@
 import { useState } from "react";
 import GenerateForm from "./components/GenerateForm";
-import SlideEditor from "./components/SlideEditor";
-import SlidePreview from "./components/SlidePreview";
+import CanvasEditor from "./components/CanvasEditor";
+import type { ElementKey } from "./components/CanvasEditor";
 import TemplateSelector from "./components/TemplateSelector";
 import ExportPanel from "./components/ExportPanel";
 import { generateCarousel } from "./api";
 import type { Slide, Theme, Template, Platform, Tone, CarouselData } from "./types";
+import {
+  DEFAULT_HEADING_LAYOUT,
+  DEFAULT_BODY_LAYOUT,
+  DEFAULT_FOOTER_LAYOUT,
+} from "./types";
 
 const DEFAULT_THEME: Theme = {
   bg_color: "#ffffff",
@@ -24,6 +29,8 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [renderedImages, setRenderedImages] = useState<string[]>([]);
+  const [selectedElement, setSelectedElement] = useState<ElementKey | null>(null);
+  const [showSlideNumbers, setShowSlideNumbers] = useState(true);
 
   const handleGenerate = async (params: {
     topic: string;
@@ -144,6 +151,26 @@ export default function App() {
                     setTheme(t);
                     setRenderedImages([]);
                   }}
+                  showSlideNumbers={showSlideNumbers}
+                  onShowSlideNumbersChange={(v) => {
+                    setShowSlideNumbers(v);
+                    setRenderedImages([]);
+                  }}
+                  selectedElement={selectedElement}
+                  onElementFontChange={(font) => {
+                    if (!selectedElement) return;
+                    const current = slides[activeSlide];
+                    if (!current) return;
+                    const key = `${selectedElement}Layout` as "headingLayout" | "bodyLayout" | "footerLayout";
+                    const defaultLayout = selectedElement === "heading" ? DEFAULT_HEADING_LAYOUT
+                      : selectedElement === "body" ? DEFAULT_BODY_LAYOUT
+                      : DEFAULT_FOOTER_LAYOUT;
+                    const base = { ...defaultLayout, ...current[key] };
+                    handleSlideChange(activeSlide, {
+                      ...current,
+                      [key]: { ...base, font },
+                    });
+                  }}
                 />
               </div>
 
@@ -159,6 +186,7 @@ export default function App() {
                   platform={platform}
                   caption={carousel?.caption || ""}
                   onRenderComplete={setRenderedImages}
+                  showSlideNumbers={showSlideNumbers}
                 />
               </div>
             </>
@@ -195,38 +223,24 @@ export default function App() {
               </div>
             </div>
           ) : (
-            <div className="flex-1 flex min-h-0">
-              {/* Preview */}
-              <div className="flex-1 p-6 flex items-center justify-center">
-                <div className="w-full max-w-lg">
-                  <SlidePreview
-                    slides={slides}
-                    activeSlide={activeSlide}
-                    onActiveSlideChange={setActiveSlide}
-                    renderedImages={renderedImages}
-                    template={template}
-                    theme={theme}
-                    platform={platform}
-                  />
-                </div>
-              </div>
-
-              {/* Right sidebar — Editor */}
-              <aside className="w-80 border-l border-gray-800 overflow-y-auto overflow-x-hidden p-5 flex-shrink-0">
-                <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">
-                  Edit Slides
-                </h2>
-                <SlideEditor
-                  slides={slides}
-                  activeSlide={activeSlide}
-                  onSlideChange={handleSlideChange}
-                  onActiveSlideChange={setActiveSlide}
-                  onAddSlide={handleAddSlide}
-                  onDeleteSlide={handleDeleteSlide}
-                  onMoveSlide={handleMoveSlide}
-                  onApplyLayoutToAll={handleApplyLayoutToAll}
-                />
-              </aside>
+            <div className="flex-1 min-h-0">
+              <CanvasEditor
+                slides={slides}
+                activeSlide={activeSlide}
+                onActiveSlideChange={setActiveSlide}
+                onSlideChange={handleSlideChange}
+                onAddSlide={handleAddSlide}
+                onDeleteSlide={handleDeleteSlide}
+                onMoveSlide={handleMoveSlide}
+                onApplyLayoutToAll={handleApplyLayoutToAll}
+                template={template}
+                theme={theme}
+                platform={platform}
+                renderedImages={renderedImages}
+                selectedElement={selectedElement}
+                onSelectedElementChange={setSelectedElement}
+                showSlideNumbers={showSlideNumbers}
+              />
             </div>
           )}
         </main>

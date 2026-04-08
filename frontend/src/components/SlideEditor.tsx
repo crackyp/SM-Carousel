@@ -114,6 +114,19 @@ function LayoutControls({
           className="flex-1 accent-indigo-500 h-1 min-w-0"
         />
       </div>
+
+      {/* Width */}
+      <div className="flex items-center gap-2">
+        <label className="text-[10px] text-gray-500 w-8 flex-shrink-0">W {l.width}%</label>
+        <input
+          type="range"
+          min={5}
+          max={100}
+          value={l.width}
+          onChange={(e) => onChange({ ...l, width: Number(e.target.value) })}
+          className="flex-1 accent-indigo-500 h-1 min-w-0"
+        />
+      </div>
     </div>
   );
 }

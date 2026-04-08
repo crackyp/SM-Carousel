@@ -9,6 +9,7 @@ interface Props {
   platform: Platform;
   caption: string;
   onRenderComplete: (images: string[]) => void;
+  showSlideNumbers: boolean;
 }
 
 export default function ExportPanel({
@@ -18,6 +19,7 @@ export default function ExportPanel({
   platform,
   caption,
   onRenderComplete,
+  showSlideNumbers,
 }: Props) {
   const [rendering, setRendering] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -26,7 +28,7 @@ export default function ExportPanel({
   const handleRender = async () => {
     setRendering(true);
     try {
-      const images = await renderSlides({ slides, template, platform, theme });
+      const images = await renderSlides({ slides, template, platform, theme, showSlideNumbers });
       onRenderComplete(images);
     } catch (e: any) {
       alert(`Render failed: ${e.message}`);
@@ -38,7 +40,7 @@ export default function ExportPanel({
   const handleExport = async () => {
     setExporting(true);
     try {
-      const blob = await exportZip({ slides, template, platform, theme });
+      const blob = await exportZip({ slides, template, platform, theme, showSlideNumbers });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;

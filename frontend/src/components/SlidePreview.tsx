@@ -117,6 +117,14 @@ function LivePreview({
           background: `linear-gradient(135deg, ${theme.accent_color}, ${theme.bg_color})`,
           color: theme.text_color,
         }
+      : template === "neon"
+      ? { background: "#0a0a0a", color: theme.accent_color }
+      : template === "magazine"
+      ? { background: theme.bg_color, color: theme.text_color, borderTop: `3px solid ${theme.accent_color}`, borderBottom: `3px solid ${theme.accent_color}` }
+      : template === "retro"
+      ? { background: "#faf3e0", color: theme.text_color }
+      : template === "glassmorphism"
+      ? { background: theme.bg_color, color: theme.text_color }
       : { background: theme.bg_color, color: theme.text_color };
 
   const hl = { ...DEFAULT_HEADING_LAYOUT, ...slide.headingLayout };
@@ -127,12 +135,12 @@ function LivePreview({
     left: l.align === "right" ? undefined : `${l.x}%`,
     right: l.align === "right" ? `${l.x}%` : undefined,
     top: `${l.y}%`,
+    width: `${l.width}%`,
     fontSize: `${l.size * PREVIEW_SCALE}px`,
     textAlign: l.align,
     fontWeight: l.bold ? 900 : 400,
     fontStyle: l.italic ? "italic" : "normal",
     opacity: l.opacity / 100,
-    maxWidth: `${100 - l.x - 5}%`,
     ...extra,
   });
 
@@ -141,35 +149,56 @@ function LivePreview({
       className="w-full h-full relative overflow-hidden"
       style={{ ...bgStyle, fontFamily: `'${theme.font}', sans-serif` }}
     >
+      {/* Template-specific decorations */}
+      {template === "glassmorphism" && (
+        <>
+          <div className="absolute rounded-full" style={{ width: "45%", height: "45%", top: "-10%", left: "-8%", background: theme.accent_color, opacity: 0.35, filter: "blur(30px)" }} />
+          <div className="absolute rounded-full" style={{ width: "35%", height: "35%", bottom: "-5%", right: "-5%", background: theme.text_color, opacity: 0.12, filter: "blur(30px)" }} />
+          <div className="absolute rounded-full" style={{ width: "28%", height: "28%", bottom: "10%", left: "40%", background: theme.accent_color, opacity: 0.2, filter: "blur(30px)" }} />
+          <div className="absolute" style={{ top: "10%", left: "8%", right: "8%", bottom: "10%", background: "rgba(255,255,255,0.08)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.12)" }} />
+        </>
+      )}
+      {template === "magazine" && (
+        <>
+          <div className="absolute" style={{ left: "5.5%", top: "8%", bottom: "8%", width: "2px", background: theme.accent_color, opacity: 0.25 }} />
+          <div className="absolute select-none pointer-events-none" style={{ top: "-5%", right: "4%", fontSize: `${100 * PREVIEW_SCALE}px`, fontWeight: 900, color: theme.accent_color, opacity: 0.06, fontFamily: "Georgia, serif" }}>&ldquo;</div>
+        </>
+      )}
+
       {/* Slide number */}
       <div
         className="absolute font-semibold opacity-50"
         style={{
-          top: "3.5%",
+          top: template === "magazine" ? undefined : "3.5%",
+          bottom: template === "magazine" ? "4%" : undefined,
           right: "5%",
-          fontSize: `${12 * PREVIEW_SCALE}px`,
+          fontSize: `${(template === "magazine" ? 10 : 12) * PREVIEW_SCALE}px`,
           color: theme.accent_color,
+          letterSpacing: template === "magazine" ? "1px" : undefined,
+          textTransform: template === "magazine" ? "uppercase" as const : undefined,
         }}
       >
-        {slideIndex + 1} / {totalSlides}
+        {template === "magazine" ? `${slideIndex + 1} — ${totalSlides}` : `${slideIndex + 1} / ${totalSlides}`}
       </div>
 
-      {/* Accent bar */}
-      <div
-        className="absolute rounded"
-        style={{
-          left: hl.align === "center" ? "50%" : hl.align === "right" ? undefined : `${hl.x}%`,
-          right: hl.align === "right" ? `${hl.x}%` : undefined,
-          transform: hl.align === "center" ? "translateX(-50%)" : undefined,
-          top: `${hl.y - 5}%`,
-          width: "5%",
-          height: "0.4%",
-          background: theme.accent_color,
-        }}
-      />
+      {/* Accent bar (not for glassmorphism/magazine) */}
+      {template !== "glassmorphism" && template !== "magazine" && (
+        <div
+          className="absolute rounded"
+          style={{
+            left: hl.align === "center" ? "50%" : hl.align === "right" ? undefined : `${hl.x}%`,
+            right: hl.align === "right" ? `${hl.x}%` : undefined,
+            transform: hl.align === "center" ? "translateX(-50%)" : undefined,
+            top: `${hl.y - 5}%`,
+            width: "5%",
+            height: "0.4%",
+            background: theme.accent_color,
+          }}
+        />
+      )}
 
       {/* Heading */}
-      <div className="absolute leading-tight" style={textStyle(hl)}>
+      <div className="absolute leading-tight" style={textStyle(hl, template === "magazine" ? { textTransform: "uppercase" as const, letterSpacing: "-0.5px" } : undefined)}>
         {slide.heading || "Slide heading..."}
       </div>
 
@@ -177,7 +206,7 @@ function LivePreview({
       {slide.body && (
         <div
           className="absolute leading-relaxed whitespace-pre-line"
-          style={textStyle(bl)}
+          style={textStyle(bl, template === "magazine" ? { borderLeft: `2px solid ${theme.accent_color}`, paddingLeft: "8px" } : undefined)}
         >
           {slide.body}
         </div>
@@ -187,7 +216,7 @@ function LivePreview({
       {slide.footer && (
         <div
           className="absolute"
-          style={textStyle(fl, { color: theme.accent_color })}
+          style={textStyle(fl, { color: theme.accent_color, ...(template === "magazine" ? { textTransform: "uppercase" as const, letterSpacing: "1px" } : {}) })}
         >
           {slide.footer}
         </div>

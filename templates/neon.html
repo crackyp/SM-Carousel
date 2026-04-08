@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Bebas+Neue&family=Caveat:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;600;700&family=Dancing+Script:wght@400;600;700&family=DM+Sans:wght@400;500;600;700;900&family=Inter:wght@400;500;600;700;900&family=JetBrains+Mono:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;900&family=Nunito:wght@400;500;600;700;900&family=Pacifico&family=Playfair+Display:wght@400;600;700;900&family=Quicksand:wght@400;500;600;700&family=Righteous&family=Roboto+Slab:wght@400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    width: {{ width }}px;
+    height: {{ height }}px;
+    font-family: '{{ theme.font }}', 'Inter', sans-serif;
+    background: #0a0a0a;
+    color: {{ theme.text_color }};
+    position: relative;
+    overflow: hidden;
+  }
+
+  .slide-number {
+    position: absolute;
+    top: 40px;
+    right: 50px;
+    font-size: 18px;
+    font-weight: 600;
+    color: {{ theme.accent_color }};
+    opacity: 0.7;
+    text-shadow: 0 0 10px {{ theme.accent_color }};
+  }
+
+  .neon-line {
+    position: absolute;
+    left: 8%;
+    bottom: 18%;
+    width: 84%;
+    height: 2px;
+    background: {{ theme.accent_color }};
+    box-shadow: 0 0 8px {{ theme.accent_color }}, 0 0 20px {{ theme.accent_color }}, 0 0 40px {{ theme.accent_color }};
+    opacity: 0.6;
+  }
+
+  .heading {
+    position: absolute;
+    {% if heading_layout.align == 'right' %}
+    right: {{ heading_layout.x }}%;
+    {% else %}
+    left: {{ heading_layout.x }}%;
+    {% endif %}
+    top: {{ heading_layout.y }}%;
+    font-size: {{ heading_layout.size }}px;
+    font-weight: {{ '900' if heading_layout.bold else '400' }};
+    font-style: {{ 'italic' if heading_layout.italic else 'normal' }};
+    text-align: {{ heading_layout.align }};
+    opacity: {{ heading_layout.opacity / 100 }};
+    line-height: 1.15;
+    letter-spacing: -0.5px;
+    width: {{ heading_layout.width }}%;
+    color: {{ theme.accent_color }};
+    text-shadow: 0 0 20px {{ theme.accent_color }}, 0 0 40px {{ theme.accent_color }};
+    {% if heading_layout.font %}font-family: '{{ heading_layout.font }}', sans-serif;{% endif %}
+  }
+
+  .body {
+    position: absolute;
+    {% if body_layout.align == 'right' %}
+    right: {{ body_layout.x }}%;
+    {% else %}
+    left: {{ body_layout.x }}%;
+    {% endif %}
+    top: {{ body_layout.y }}%;
+    font-size: {{ body_layout.size }}px;
+    font-weight: {{ '700' if body_layout.bold else '400' }};
+    font-style: {{ 'italic' if body_layout.italic else 'normal' }};
+    text-align: {{ body_layout.align }};
+    opacity: {{ body_layout.opacity / 100 }};
+    line-height: 1.6;
+    width: {{ body_layout.width }}%;
+    white-space: pre-line;
+    color: {{ theme.text_color }};
+    {% if body_layout.font %}font-family: '{{ body_layout.font }}', sans-serif;{% endif %}
+  }
+
+  .footer {
+    position: absolute;
+    {% if footer_layout.align == 'right' %}
+    right: {{ footer_layout.x }}%;
+    {% else %}
+    left: {{ footer_layout.x }}%;
+    {% endif %}
+    top: {{ footer_layout.y }}%;
+    font-size: {{ footer_layout.size }}px;
+    font-weight: {{ '600' if footer_layout.bold else '400' }};
+    font-style: {{ 'italic' if footer_layout.italic else 'normal' }};
+    text-align: {{ footer_layout.align }};
+    opacity: {{ footer_layout.opacity / 100 }};
+    color: {{ theme.accent_color }};
+    width: {{ footer_layout.width }}%;
+    text-shadow: 0 0 12px {{ theme.accent_color }};
+    {% if footer_layout.font %}font-family: '{{ footer_layout.font }}', sans-serif;{% endif %}
+  }
+</style>
+</head>
+<body>
+  {% if show_slide_numbers %}<div class="slide-number">{{ slide_index + 1 }} / {{ total_slides }}</div>{% endif %}
+  <div class="neon-line"></div>
+  <div class="heading">{{ slide.heading }}</div>
+  {% if slide.body %}
+  <div class="body">{{ slide.body }}</div>
+  {% endif %}
+  {% if slide.footer %}
+  <div class="footer">{{ slide.footer }}</div>
+  {% endif %}
+</body>
+</html>
