@@ -102,12 +102,13 @@
 </head>
 <body>
   {% if show_slide_numbers %}<div class="slide-number">{{ slide_index + 1 }} / {{ total_slides }}</div>{% endif %}
+  {% if image %}<img src="{{ image.src }}" style="position:absolute;left:{{ image.x }}%;top:{{ image.y }}%;width:{{ image.width }}%;height:{{ image.height }}%;object-fit:contain;">{% endif %}
   <div class="neon-line"></div>
-  <div class="heading">{{ slide.heading }}</div>
-  {% if slide.body %}
+  {% if not hidden.heading %}<div class="heading">{{ slide.heading }}</div>{% endif %}
+  {% if slide.body and not hidden.body %}
   <div class="body">{{ slide.body }}</div>
   {% endif %}
-  {% if slide.footer %}
+  {% if slide.footer and not hidden.footer %}
   <div class="footer">{{ slide.footer }}</div>
   {% endif %}
 </body>

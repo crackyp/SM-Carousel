@@ -130,6 +130,7 @@ async def api_preview_html(req: SlidePreviewRequest):
         "text_color": "#1a1a1a",
         "accent_color": "#6366f1",
         "font": "Inter",
+        "show_accent": True,
     }
     html = render_slide_html(
         slide=req.slide,

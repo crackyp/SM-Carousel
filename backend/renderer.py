@@ -37,6 +37,9 @@ def render_slide_html(
     heading_layout = {**DEFAULT_HEADING_LAYOUT, **(slide.get("headingLayout") or {})}
     body_layout = {**DEFAULT_BODY_LAYOUT, **(slide.get("bodyLayout") or {})}
     footer_layout = {**DEFAULT_FOOTER_LAYOUT, **(slide.get("footerLayout") or {})}
+    hidden = slide.get("hidden") or {}
+    image = slide.get("image")
+    show_accent = theme.get("show_accent", True)
 
     return template.render(
         slide=slide,
@@ -49,6 +52,9 @@ def render_slide_html(
         body_layout=body_layout,
         footer_layout=footer_layout,
         show_slide_numbers=show_slide_numbers,
+        hidden=hidden,
+        image=image,
+        show_accent=show_accent,
     )
 
 
@@ -90,6 +96,7 @@ async def render_slides_to_png(
             "text_color": "#1a1a1a",
             "accent_color": "#6366f1",
             "font": "Inter",
+            "show_accent": True,
         }
 
     dims = DIMENSIONS.get(platform, DIMENSIONS["instagram"])

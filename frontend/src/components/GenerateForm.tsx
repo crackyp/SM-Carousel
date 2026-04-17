@@ -43,7 +43,8 @@ export default function GenerateForm({ onGenerate, loading }: Props) {
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
           placeholder="e.g., 10 JavaScript tips every developer should know"
-          className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none"
+          className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+          style={{ maxHeight: '300px', overflowY: 'auto' }}
           rows={3}
         />
       </div>

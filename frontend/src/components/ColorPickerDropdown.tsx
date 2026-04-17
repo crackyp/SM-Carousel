@@ -4,6 +4,9 @@ interface ColorPickerDropdownProps {
   label: string;
   color: string;
   onChange: (color: string) => void;
+  allowNone?: boolean;
+  isNone?: boolean;
+  onNone?: () => void;
 }
 
 const BASE_COLORS = [
@@ -29,7 +32,7 @@ const STANDARD_COLORS = [
   "#00B050", "#00B0F0", "#0070C0", "#002060", "#7030A0",
 ];
 
-export default function ColorPickerDropdown({ label, color, onChange }: ColorPickerDropdownProps) {
+export default function ColorPickerDropdown({ label, color, onChange, allowNone, isNone, onNone }: ColorPickerDropdownProps) {
   const [open, setOpen] = useState(false);
   const [showCustom, setShowCustom] = useState(false);
   const [customHex, setCustomHex] = useState("");
@@ -72,9 +75,19 @@ export default function ColorPickerDropdown({ label, color, onChange }: ColorPic
         className="flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-gray-800 border border-gray-700 hover:bg-gray-750 hover:border-gray-600 transition-colors text-sm text-gray-300"
       >
         <span
-          className="inline-block w-5 h-5 rounded-sm border border-gray-600 flex-shrink-0"
-          style={{ backgroundColor: color }}
-        />
+          className="inline-block w-5 h-5 rounded-sm border border-gray-600 flex-shrink-0 relative overflow-hidden"
+          style={{ backgroundColor: isNone ? "transparent" : color }}
+        >
+          {isNone && (
+            <span
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background:
+                  "linear-gradient(to top left, transparent calc(50% - 1px), #ef4444 calc(50% - 1px), #ef4444 calc(50% + 1px), transparent calc(50% + 1px))",
+              }}
+            />
+          )}
+        </span>
         <span className="flex-1 text-left">{label}</span>
         <svg
           className={`w-3.5 h-3.5 text-gray-500 transition-transform ${open ? "rotate-180" : ""}`}
@@ -90,6 +103,36 @@ export default function ColorPickerDropdown({ label, color, onChange }: ColorPic
       {/* Dropdown panel */}
       {open && (
         <div className="absolute left-0 mt-1 z-50 bg-gray-800 border border-gray-700 rounded-lg shadow-xl p-3 w-64">
+          {/* None option */}
+          {allowNone && onNone && (
+            <button
+              onClick={() => {
+                onNone();
+                setOpen(false);
+                setShowCustom(false);
+              }}
+              className={`w-full flex items-center gap-2 px-2 py-1.5 mb-2 rounded text-xs transition-colors ${
+                isNone
+                  ? "bg-indigo-600 text-white"
+                  : "bg-gray-900 text-gray-300 hover:bg-gray-700"
+              }`}
+            >
+              <span
+                className="inline-block w-5 h-5 rounded-sm border border-gray-600 flex-shrink-0 relative overflow-hidden"
+                style={{ backgroundColor: "transparent" }}
+              >
+                <span
+                  className="absolute inset-0 pointer-events-none"
+                  style={{
+                    background:
+                      "linear-gradient(to top left, transparent calc(50% - 1px), #ef4444 calc(50% - 1px), #ef4444 calc(50% + 1px), transparent calc(50% + 1px))",
+                  }}
+                />
+              </span>
+              None
+            </button>
+          )}
+
           {/* Theme Colors */}
           <p className="text-[10px] text-gray-500 uppercase tracking-wider mb-1.5">Theme Colors</p>
           <div

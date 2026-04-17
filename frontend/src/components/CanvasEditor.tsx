@@ -6,6 +6,8 @@ import {
   DEFAULT_FOOTER_LAYOUT,
 } from "../types";
 
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024; // 8 MB cap — keeps render payloads sane
+
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
@@ -24,7 +26,7 @@ const FONT_SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 40, 44
 // Types
 // ---------------------------------------------------------------------------
 
-export type ElementKey = "heading" | "body" | "footer";
+export type ElementKey = "heading" | "body" | "footer" | "image";
 
 type DragMode = "move" | "resize-r" | "resize-b" | "resize-br";
 
@@ -36,6 +38,7 @@ interface DragState {
   startLayoutX: number;
   startLayoutY: number;
   startLayoutW: number;
+  startLayoutH: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -58,6 +61,11 @@ interface Props {
   selectedElement: ElementKey | null;
   onSelectedElementChange: (el: ElementKey | null) => void;
   showSlideNumbers: boolean;
+  onDeleteElement: (el: ElementKey) => void;
+  onUndoDelete: () => void;
+  canUndoDelete: boolean;
+  onUploadImage: (dataUrl: string) => void;
+  onClearRenders: () => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -240,6 +248,81 @@ function InteractiveBox({
 }
 
 // ---------------------------------------------------------------------------
+// ImageBox — uploaded image with drag + corner resize
+// ---------------------------------------------------------------------------
+
+function ImageBox({
+  image,
+  isSelected,
+  onStartDrag,
+  onClick,
+}: {
+  image: { src: string; x: number; y: number; width: number; height: number };
+  isSelected: boolean;
+  onStartDrag: (e: React.MouseEvent, el: ElementKey, mode?: DragMode) => void;
+  onClick: (e: React.MouseEvent) => void;
+}) {
+  const handleSize = 10;
+  const handleStyle: React.CSSProperties = {
+    position: "absolute",
+    width: handleSize,
+    height: handleSize,
+    background: "#6366f1",
+    border: "1px solid #fff",
+    borderRadius: 1,
+    zIndex: 20,
+  };
+
+  const borderClass = isSelected
+    ? "outline outline-2 outline-indigo-500"
+    : "outline outline-1 outline-dashed outline-transparent hover:outline-gray-400";
+
+  return (
+    <div
+      className={`absolute select-none ${borderClass} rounded`}
+      style={{
+        left: `${image.x}%`,
+        top: `${image.y}%`,
+        width: `${image.width}%`,
+        height: `${image.height}%`,
+        cursor: "grab",
+      }}
+      onMouseDown={(e) => onStartDrag(e, "image", "move")}
+      onClick={onClick}
+    >
+      <img
+        src={image.src}
+        alt=""
+        draggable={false}
+        className="w-full h-full pointer-events-none"
+        style={{ objectFit: "contain" }}
+      />
+
+      {isSelected && (
+        <>
+          <div
+            style={{ ...handleStyle, top: -handleSize / 2, left: -handleSize / 2, cursor: "nwse-resize" }}
+            onMouseDown={(e) => { e.stopPropagation(); onStartDrag(e, "image", "move"); }}
+          />
+          <div
+            style={{ ...handleStyle, top: -handleSize / 2, right: -handleSize / 2, cursor: "nesw-resize" }}
+            onMouseDown={(e) => { e.stopPropagation(); onStartDrag(e, "image", "resize-r"); }}
+          />
+          <div
+            style={{ ...handleStyle, bottom: -handleSize / 2, left: -handleSize / 2, cursor: "nesw-resize" }}
+            onMouseDown={(e) => { e.stopPropagation(); onStartDrag(e, "image", "resize-b"); }}
+          />
+          <div
+            style={{ ...handleStyle, bottom: -handleSize / 2, right: -handleSize / 2, cursor: "nwse-resize" }}
+            onMouseDown={(e) => { e.stopPropagation(); onStartDrag(e, "image", "resize-br"); }}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Main component
 // ---------------------------------------------------------------------------
 
@@ -259,8 +342,13 @@ export default function CanvasEditor({
   selectedElement,
   onSelectedElementChange,
   showSlideNumbers,
+  onDeleteElement,
+  onUndoDelete,
+  canUndoDelete,
+  onUploadImage,
+  onClearRenders,
 }: Props) {
-  const [editingElement, setEditingElement] = useState<ElementKey | null>(null);
+  const [editingElement, setEditingElement] = useState<"heading" | "body" | "footer" | null>(null);
   const [dragState, setDragState] = useState<DragState | null>(null);
   const [sizeDropdownOpen, setSizeDropdownOpen] = useState(false);
 
@@ -269,6 +357,7 @@ export default function CanvasEditor({
   const bodyRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLDivElement>(null);
   const sizeDropdownRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const current = slides[activeSlide];
   const hasRendered = renderedImages.length > 0;
@@ -278,12 +367,16 @@ export default function CanvasEditor({
   const hl = { ...DEFAULT_HEADING_LAYOUT, ...current?.headingLayout };
   const bl = { ...DEFAULT_BODY_LAYOUT, ...current?.bodyLayout };
   const fl = { ...DEFAULT_FOOTER_LAYOUT, ...current?.footerLayout };
+  const image = current?.image;
+  const hidden = current?.hidden ?? {};
 
-  function layoutFor(el: ElementKey) {
+  type TextElementKey = "heading" | "body" | "footer";
+
+  function layoutFor(el: TextElementKey): TextLayout {
     return el === "heading" ? hl : el === "body" ? bl : fl;
   }
 
-  function updateLayout(el: ElementKey, patch: Partial<TextLayout>) {
+  function updateLayout(el: TextElementKey, patch: Partial<TextLayout>) {
     if (!current) return;
     const key = `${el}Layout` as "headingLayout" | "bodyLayout" | "footerLayout";
     const base = layoutFor(el);
@@ -293,7 +386,15 @@ export default function CanvasEditor({
     });
   }
 
-  function updateText(el: ElementKey, text: string) {
+  function updateImageLayout(patch: { x?: number; y?: number; width?: number; height?: number }) {
+    if (!current?.image) return;
+    onSlideChange(activeSlide, {
+      ...current,
+      image: { ...current.image, ...patch },
+    });
+  }
+
+  function updateText(el: TextElementKey, text: string) {
     if (!current) return;
     onSlideChange(activeSlide, { ...current, [el]: text });
   }
@@ -324,16 +425,29 @@ export default function CanvasEditor({
       const dxPct = (deltaX / rect.width) * 100;
       const dyPct = (deltaY / rect.height) * 100;
 
+      const isImage = dragState.element === "image";
+
       if (dragState.mode === "move") {
         const newX = Math.min(95, Math.max(0, dragState.startLayoutX + dxPct));
         const newY = Math.min(95, Math.max(0, dragState.startLayoutY + dyPct));
-        updateLayout(dragState.element, { x: Math.round(newX), y: Math.round(newY) });
+        const patch = { x: Math.round(newX), y: Math.round(newY) };
+        if (isImage) updateImageLayout(patch);
+        else updateLayout(dragState.element as TextElementKey, patch);
       } else {
-        const isRight = dragState.mode === "resize-r" || dragState.mode === "resize-br";
-        if (isRight) {
+        const resizeRight = dragState.mode === "resize-r" || dragState.mode === "resize-br";
+        const resizeBottom = dragState.mode === "resize-b" || dragState.mode === "resize-br";
+
+        const patch: { width?: number; height?: number } = {};
+        if (resizeRight) {
           const newW = Math.min(100 - dragState.startLayoutX, Math.max(5, dragState.startLayoutW + dxPct));
-          updateLayout(dragState.element, { width: Math.round(newW) });
+          patch.width = Math.round(newW);
         }
+        if (resizeBottom && isImage) {
+          const newH = Math.min(100 - dragState.startLayoutY, Math.max(5, dragState.startLayoutH + dyPct));
+          patch.height = Math.round(newH);
+        }
+        if (isImage) updateImageLayout(patch);
+        else if (patch.width !== undefined) updateLayout(dragState.element as TextElementKey, { width: patch.width });
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -379,22 +493,41 @@ export default function CanvasEditor({
 
   const startDrag = useCallback(
     (e: React.MouseEvent, el: ElementKey, mode: DragMode = "move") => {
-      if (editingElement === el) return;
+      if (el !== "image" && editingElement === el) return;
       e.preventDefault();
       e.stopPropagation();
-      const layout = el === "heading" ? hl : el === "body" ? bl : fl;
+
+      let startLayoutX: number;
+      let startLayoutY: number;
+      let startLayoutW: number;
+      let startLayoutH: number;
+      if (el === "image") {
+        if (!image) return;
+        startLayoutX = image.x;
+        startLayoutY = image.y;
+        startLayoutW = image.width;
+        startLayoutH = image.height;
+      } else {
+        const layout = el === "heading" ? hl : el === "body" ? bl : fl;
+        startLayoutX = layout.x;
+        startLayoutY = layout.y;
+        startLayoutW = layout.width;
+        startLayoutH = 0;
+      }
+
       onSelectedElementChange(el);
       setDragState({
         element: el,
         mode,
         startMouseX: e.clientX,
         startMouseY: e.clientY,
-        startLayoutX: layout.x,
-        startLayoutY: layout.y,
-        startLayoutW: layout.width,
+        startLayoutX,
+        startLayoutY,
+        startLayoutW,
+        startLayoutH,
       });
     },
-    [editingElement, hl, bl, fl, onSelectedElementChange]
+    [editingElement, hl, bl, fl, image, onSelectedElementChange]
   );
 
   const handleElementClick = useCallback(
@@ -411,6 +544,7 @@ export default function CanvasEditor({
     (e: React.MouseEvent, el: ElementKey) => {
       e.stopPropagation();
       onSelectedElementChange(el);
+      if (el === "image") return;
       setEditingElement(el);
     },
     [onSelectedElementChange]
@@ -418,6 +552,7 @@ export default function CanvasEditor({
 
   const commitEdit = useCallback(
     (el: ElementKey) => {
+      if (el === "image") return;
       const ref =
         el === "heading" ? headingRef : el === "body" ? bodyRef : footerRef;
       const text = ref.current?.textContent ?? "";
@@ -454,12 +589,39 @@ export default function CanvasEditor({
   // ------------------------------------------------------------------
 
   const sel = selectedElement;
-  const selLayout = sel ? layoutFor(sel) : null;
-  const isDisabled = !sel;
+  const isTextSelected = sel && sel !== "image";
+  const selLayout = isTextSelected ? layoutFor(sel as TextElementKey) : null;
+  const isDisabled = !isTextSelected;
 
   function tb(patch: Partial<TextLayout>) {
-    if (!sel) return;
-    updateLayout(sel, patch);
+    if (!isTextSelected) return;
+    updateLayout(sel as TextElementKey, patch);
+  }
+
+  const selectedExists =
+    sel === "image"
+      ? !!image
+      : sel
+      ? !hidden[sel as TextElementKey]
+      : false;
+
+  function handleFilePicked(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // allow re-uploading the same file
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return;
+    if (file.size > MAX_IMAGE_BYTES) {
+      alert(`Image too large (max ${MAX_IMAGE_BYTES / 1024 / 1024} MB).`);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        onUploadImage(reader.result);
+        onSelectedElementChange("image");
+      }
+    };
+    reader.readAsDataURL(file);
   }
 
   // Background style (same logic as SlidePreview LivePreview)
@@ -494,6 +656,19 @@ export default function CanvasEditor({
     <div className="flex flex-col h-full">
       {/* ── Formatting toolbar ── */}
       <div className="flex-shrink-0 px-4 py-2 border-b border-gray-800">
+        {hasRendered ? (
+          <div className="bg-gray-800/90 border border-gray-700 rounded-lg px-3 py-1.5 flex items-center gap-3 justify-between">
+            <span className="text-xs text-gray-400">
+              Viewing rendered preview — edits are locked.
+            </span>
+            <button
+              onClick={onClearRenders}
+              className="px-3 py-1 text-xs rounded bg-indigo-600 text-white hover:bg-indigo-500 border border-indigo-500 transition-colors flex-shrink-0"
+            >
+              ← Back to Edit
+            </button>
+          </div>
+        ) : (
         <div className="bg-gray-800/90 border border-gray-700 rounded-lg px-3 py-1.5 flex items-center gap-1.5 flex-wrap">
           {/* Bold */}
           <ToolbarBtn
@@ -616,6 +791,57 @@ export default function CanvasEditor({
             className={`w-20 accent-indigo-500 h-1 ${isDisabled ? "opacity-30" : ""}`}
           />
 
+          {/* Divider */}
+          <div className="w-px h-5 bg-gray-600 mx-0.5" />
+
+          {/* Upload image */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={handleFilePicked}
+          />
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            title="Upload image"
+            className="px-2.5 py-1 text-xs rounded bg-gray-700 text-gray-200 hover:bg-gray-600 border border-gray-600 transition-colors flex-shrink-0"
+          >
+            ＋ Image
+          </button>
+
+          {/* Delete selected */}
+          <button
+            disabled={!sel || !selectedExists}
+            onClick={() => sel && onDeleteElement(sel)}
+            title={
+              !sel
+                ? "Select an element to delete"
+                : `Delete ${sel}`
+            }
+            className={`px-2.5 py-1 text-xs rounded border transition-colors flex-shrink-0 ${
+              !sel || !selectedExists
+                ? "bg-gray-800 text-gray-500 border-gray-700 cursor-not-allowed"
+                : "bg-red-700/70 text-white border-red-700 hover:bg-red-600"
+            }`}
+          >
+            Delete
+          </button>
+
+          {/* Undo delete */}
+          <button
+            disabled={!canUndoDelete}
+            onClick={onUndoDelete}
+            title="Undo last deletion"
+            className={`px-2.5 py-1 text-xs rounded border transition-colors flex-shrink-0 ${
+              canUndoDelete
+                ? "bg-gray-700 text-gray-200 border-gray-600 hover:bg-gray-600"
+                : "bg-gray-800 text-gray-500 border-gray-700 cursor-not-allowed"
+            }`}
+          >
+            ↶ Undo
+          </button>
+
           {/* Spacer */}
           <div className="flex-1" />
 
@@ -629,6 +855,7 @@ export default function CanvasEditor({
             </button>
           )}
         </div>
+        )}
       </div>
 
       {/* ── Canvas area ── */}
@@ -666,74 +893,95 @@ export default function CanvasEditor({
                 )}
 
                 {/* Accent bar */}
-                <div
-                  className="absolute rounded pointer-events-none"
-                  style={{
-                    left:
-                      hl.align === "center"
-                        ? "50%"
-                        : hl.align === "right"
-                        ? undefined
-                        : `${hl.x}%`,
-                    right: hl.align === "right" ? `${hl.x}%` : undefined,
-                    transform: hl.align === "center" ? "translateX(-50%)" : undefined,
-                    top: `${hl.y - 5}%`,
-                    width: "5%",
-                    height: "0.4%",
-                    background: theme.accent_color,
-                  }}
-                />
+                {theme.show_accent && (
+                  <div
+                    className="absolute rounded pointer-events-none"
+                    style={{
+                      left:
+                        hl.align === "center"
+                          ? "50%"
+                          : hl.align === "right"
+                          ? undefined
+                          : `${hl.x}%`,
+                      right: hl.align === "right" ? `${hl.x}%` : undefined,
+                      transform: hl.align === "center" ? "translateX(-50%)" : undefined,
+                      top: `${hl.y - 5}%`,
+                      width: "5%",
+                      height: "0.4%",
+                      background: theme.accent_color,
+                    }}
+                  />
+                )}
+
+                {/* Uploaded image — behind text so text stays readable */}
+                {image && (
+                  <ImageBox
+                    image={image}
+                    isSelected={selectedElement === "image"}
+                    onStartDrag={startDrag}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onSelectedElementChange("image");
+                    }}
+                  />
+                )}
 
                 {/* Heading */}
-                <InteractiveBox
-                  el="heading"
-                  layout={hl}
-                  text={current.heading}
-                  themeFont={theme.font}
-                  refObj={headingRef}
-                  extraClass="leading-tight"
-                  isSelected={selectedElement === "heading"}
-                  isEditing={editingElement === "heading"}
-                  onStartDrag={startDrag}
-                  onElementClick={handleElementClick}
-                  onElementDoubleClick={handleElementDoubleClick}
-                  onCommitEdit={commitEdit}
-                  onEditKeyDown={handleEditKeyDown}
-                />
+                {!hidden.heading && (
+                  <InteractiveBox
+                    el="heading"
+                    layout={hl}
+                    text={current.heading}
+                    themeFont={theme.font}
+                    refObj={headingRef}
+                    extraClass="leading-tight"
+                    isSelected={selectedElement === "heading"}
+                    isEditing={editingElement === "heading"}
+                    onStartDrag={startDrag}
+                    onElementClick={handleElementClick}
+                    onElementDoubleClick={handleElementDoubleClick}
+                    onCommitEdit={commitEdit}
+                    onEditKeyDown={handleEditKeyDown}
+                  />
+                )}
 
                 {/* Body */}
-                <InteractiveBox
-                  el="body"
-                  layout={bl}
-                  text={current.body}
-                  themeFont={theme.font}
-                  refObj={bodyRef}
-                  extraClass="leading-relaxed"
-                  isSelected={selectedElement === "body"}
-                  isEditing={editingElement === "body"}
-                  onStartDrag={startDrag}
-                  onElementClick={handleElementClick}
-                  onElementDoubleClick={handleElementDoubleClick}
-                  onCommitEdit={commitEdit}
-                  onEditKeyDown={handleEditKeyDown}
-                />
+                {!hidden.body && (
+                  <InteractiveBox
+                    el="body"
+                    layout={bl}
+                    text={current.body}
+                    themeFont={theme.font}
+                    refObj={bodyRef}
+                    extraClass="leading-relaxed"
+                    isSelected={selectedElement === "body"}
+                    isEditing={editingElement === "body"}
+                    onStartDrag={startDrag}
+                    onElementClick={handleElementClick}
+                    onElementDoubleClick={handleElementDoubleClick}
+                    onCommitEdit={commitEdit}
+                    onEditKeyDown={handleEditKeyDown}
+                  />
+                )}
 
                 {/* Footer */}
-                <InteractiveBox
-                  el="footer"
-                  layout={fl}
-                  text={current.footer}
-                  themeFont={theme.font}
-                  refObj={footerRef}
-                  extraStyle={{ color: theme.accent_color }}
-                  isSelected={selectedElement === "footer"}
-                  isEditing={editingElement === "footer"}
-                  onStartDrag={startDrag}
-                  onElementClick={handleElementClick}
-                  onElementDoubleClick={handleElementDoubleClick}
-                  onCommitEdit={commitEdit}
-                  onEditKeyDown={handleEditKeyDown}
-                />
+                {!hidden.footer && (
+                  <InteractiveBox
+                    el="footer"
+                    layout={fl}
+                    text={current.footer}
+                    themeFont={theme.font}
+                    refObj={footerRef}
+                    extraStyle={{ color: theme.accent_color }}
+                    isSelected={selectedElement === "footer"}
+                    isEditing={editingElement === "footer"}
+                    onStartDrag={startDrag}
+                    onElementClick={handleElementClick}
+                    onElementDoubleClick={handleElementDoubleClick}
+                    onCommitEdit={commitEdit}
+                    onEditKeyDown={handleEditKeyDown}
+                  />
+                )}
               </div>
             )}
           </div>
@@ -746,7 +994,10 @@ export default function CanvasEditor({
           )}
           {!hasRendered && selectedElement && (
             <p className="text-center text-xs text-gray-500 mt-2">
-              <span className="capitalize">{selectedElement}</span> selected — use toolbar above to format
+              <span className="capitalize">{selectedElement}</span> selected —{" "}
+              {selectedElement === "image"
+                ? "drag to move, corners to resize, Delete to remove"
+                : "use toolbar above to format"}
             </p>
           )}
         </div>

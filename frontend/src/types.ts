@@ -12,6 +12,20 @@ export interface TextLayout {
   font?: string;    // per-element font override (falls back to theme.font)
 }
 
+export interface SlideImage {
+  src: string;      // data URL (base64-encoded image)
+  x: number;        // percentage from left (0-100)
+  y: number;        // percentage from top (0-100)
+  width: number;    // percentage width (5-100)
+  height: number;   // percentage height (5-100)
+}
+
+export interface SlideHidden {
+  heading?: boolean;
+  body?: boolean;
+  footer?: boolean;
+}
+
 export interface Slide {
   slide_number: number;
   heading: string;
@@ -20,6 +34,8 @@ export interface Slide {
   headingLayout?: TextLayout;
   bodyLayout?: TextLayout;
   footerLayout?: TextLayout;
+  hidden?: SlideHidden;
+  image?: SlideImage;
 }
 
 export interface CarouselData {
@@ -33,6 +49,7 @@ export interface Theme {
   text_color: string;
   accent_color: string;
   font: string;
+  show_accent: boolean;
 }
 
 export type Platform = "instagram" | "linkedin" | "twitter";
@@ -47,4 +64,8 @@ export const DEFAULT_BODY_LAYOUT: TextLayout = {
 };
 export const DEFAULT_FOOTER_LAYOUT: TextLayout = {
   x: 7, y: 90, width: 86, size: 14, align: "left", bold: true, italic: false, opacity: 70,
+};
+
+export const DEFAULT_IMAGE_LAYOUT = {
+  x: 30, y: 30, width: 40, height: 40,
 };

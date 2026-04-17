@@ -5,11 +5,12 @@ import type { ElementKey } from "./components/CanvasEditor";
 import TemplateSelector from "./components/TemplateSelector";
 import ExportPanel from "./components/ExportPanel";
 import { generateCarousel } from "./api";
-import type { Slide, Theme, Template, Platform, Tone, CarouselData } from "./types";
+import type { Slide, SlideImage, Theme, Template, Platform, Tone, CarouselData } from "./types";
 import {
   DEFAULT_HEADING_LAYOUT,
   DEFAULT_BODY_LAYOUT,
   DEFAULT_FOOTER_LAYOUT,
+  DEFAULT_IMAGE_LAYOUT,
 } from "./types";
 
 const DEFAULT_THEME: Theme = {
@@ -17,7 +18,12 @@ const DEFAULT_THEME: Theme = {
   text_color: "#1a1a1a",
   accent_color: "#6366f1",
   font: "Inter",
+  show_accent: true,
 };
+
+type DeletionEntry =
+  | { slideIndex: number; element: "heading" | "body" | "footer" }
+  | { slideIndex: number; element: "image"; snapshot: SlideImage };
 
 export default function App() {
   const [carousel, setCarousel] = useState<CarouselData | null>(null);
@@ -31,6 +37,7 @@ export default function App() {
   const [renderedImages, setRenderedImages] = useState<string[]>([]);
   const [selectedElement, setSelectedElement] = useState<ElementKey | null>(null);
   const [showSlideNumbers, setShowSlideNumbers] = useState(true);
+  const [deletionHistory, setDeletionHistory] = useState<DeletionEntry[]>([]);
 
   const handleGenerate = async (params: {
     topic: string;
@@ -95,6 +102,63 @@ export default function App() {
     updated.splice(to, 0, moved);
     setSlides(updated);
     setActiveSlide(to);
+    setRenderedImages([]);
+  };
+
+  const handleDeleteElement = (element: ElementKey) => {
+    const current = slides[activeSlide];
+    if (!current) return;
+
+    if (element === "image") {
+      if (!current.image) return;
+      const snapshot = current.image;
+      const updated = [...slides];
+      const { image: _image, ...rest } = current;
+      updated[activeSlide] = rest;
+      setSlides(updated);
+      setDeletionHistory((h) => [...h, { slideIndex: activeSlide, element: "image", snapshot }]);
+    } else {
+      const hidden = { ...(current.hidden ?? {}) };
+      if (hidden[element]) return;
+      hidden[element] = true;
+      const updated = [...slides];
+      updated[activeSlide] = { ...current, hidden };
+      setSlides(updated);
+      setDeletionHistory((h) => [...h, { slideIndex: activeSlide, element }]);
+    }
+    setSelectedElement(null);
+    setRenderedImages([]);
+  };
+
+  const handleUndoDelete = () => {
+    if (deletionHistory.length === 0) return;
+    const last = deletionHistory[deletionHistory.length - 1];
+    if (last.slideIndex >= slides.length) {
+      setDeletionHistory((h) => h.slice(0, -1));
+      return;
+    }
+    const updated = [...slides];
+    const target = updated[last.slideIndex];
+    if (last.element === "image") {
+      updated[last.slideIndex] = { ...target, image: last.snapshot };
+    } else {
+      const hidden = { ...(target.hidden ?? {}) };
+      delete hidden[last.element];
+      updated[last.slideIndex] = { ...target, hidden };
+    }
+    setSlides(updated);
+    setDeletionHistory((h) => h.slice(0, -1));
+    setActiveSlide(last.slideIndex);
+    setRenderedImages([]);
+  };
+
+  const handleUploadImage = (dataUrl: string) => {
+    const current = slides[activeSlide];
+    if (!current) return;
+    const image: SlideImage = { src: dataUrl, ...DEFAULT_IMAGE_LAYOUT };
+    const updated = [...slides];
+    updated[activeSlide] = { ...current, image };
+    setSlides(updated);
     setRenderedImages([]);
   };
 
@@ -240,6 +304,11 @@ export default function App() {
                 selectedElement={selectedElement}
                 onSelectedElementChange={setSelectedElement}
                 showSlideNumbers={showSlideNumbers}
+                onDeleteElement={handleDeleteElement}
+                onUndoDelete={handleUndoDelete}
+                canUndoDelete={deletionHistory.length > 0}
+                onUploadImage={handleUploadImage}
+                onClearRenders={() => setRenderedImages([])}
               />
             </div>
           )}

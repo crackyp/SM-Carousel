@@ -180,7 +180,10 @@ export default function TemplateSelector({
       <ColorPickerDropdown
         label="Accent Color"
         color={theme.accent_color}
-        onChange={(c) => onThemeChange({ ...theme, accent_color: c })}
+        onChange={(c) => onThemeChange({ ...theme, accent_color: c, show_accent: true })}
+        allowNone
+        isNone={!theme.show_accent}
+        onNone={() => onThemeChange({ ...theme, show_accent: false })}
       />
 
       {/* Background */}

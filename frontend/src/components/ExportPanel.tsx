@@ -25,6 +25,16 @@ export default function ExportPanel({
   const [exporting, setExporting] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  // Force-commit any focused contentEditable before render/export, so the
+  // in-flight edit flushes into React state before we serialize `slides`.
+  // Runs on mouseDown (before click) so React flushes between the two events.
+  const commitPendingEdit = () => {
+    const el = document.activeElement;
+    if (el instanceof HTMLElement && el.isContentEditable) {
+      el.blur();
+    }
+  };
+
   const handleRender = async () => {
     setRendering(true);
     try {
@@ -63,6 +73,7 @@ export default function ExportPanel({
   return (
     <div className="space-y-3">
       <button
+        onMouseDown={commitPendingEdit}
         onClick={handleRender}
         disabled={rendering || slides.length === 0}
         className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-700 disabled:text-gray-500 text-white font-semibold py-2.5 rounded-lg transition-colors text-sm"
@@ -71,6 +82,7 @@ export default function ExportPanel({
       </button>
 
       <button
+        onMouseDown={commitPendingEdit}
         onClick={handleExport}
         disabled={exporting || slides.length === 0}
         className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-700 disabled:text-gray-500 text-white font-semibold py-2.5 rounded-lg transition-colors text-sm"
